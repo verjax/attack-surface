@@ -170,7 +170,7 @@ func GeneratePDF(r *Report, n *utils.Next, c *config.Config) error {
 	}
 
 	input := []string{"src/utils/report/cover.pdf", "generated.pdf"}
-	if err := api.MergeCreateFile(input, "report.pdf", false, nil); err != nil {
+	if err := api.MergeCreateFile(input, c.OutputPath, false, nil); err != nil {
 		return err
 	}
 	if err := os.Remove("generated.pdf"); err != nil {

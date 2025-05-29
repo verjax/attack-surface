@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// Test project definitions - ALL 50 repositories from the provided lists
+// Test project definitions - ALL repositories from the provided lists
 var testProjects = []struct {
 	Name        string
 	RepoURL     string
@@ -35,7 +35,7 @@ var testProjects = []struct {
 		ProjectType: "enterprise",
 	},
 
-	// All repositories from your provided list (47 additional repositories)
+	// All repositories from your provided list
 	{
 		Name:        "R4UL UI",
 		RepoURL:     "https://github.com/R4ULtv/ui",
@@ -271,9 +271,19 @@ var testProjects = []struct {
 		RepoURL:     "https://github.com/R4ULtv/llms-speed-test",
 		ProjectType: "developer_tools",
 	},
+	{
+		Name:        "Soos Catom",
+		RepoURL:     "https://github.com/Northstrix/soos-catom",
+		ProjectType: "fictional_business",
+	},
+	{
+		Name:        "Instagram Posts Generator",
+		RepoURL:     "https://github.com/Aniket-508/instagram-posts-generator",
+		ProjectType: "creative",
+	},
 }
 
-// Simplified result structure for research metrics - removed ExpectedVulns dependencies
+// Simplified result structure for research metrics - removed severity categorization
 type ScanResult struct {
 	// Project Information
 	Project     string `json:"project"`
@@ -301,12 +311,6 @@ type ScanResult struct {
 	Goroutines  int     `json:"goroutines_count"`
 	ScanRate    string  `json:"scan_rate_assessment"`
 
-	// Vulnerability severity breakdown
-	CriticalVulns int `json:"critical_vulnerabilities"`
-	HighVulns     int `json:"high_vulnerabilities"`
-	MediumVulns   int `json:"medium_vulnerabilities"`
-	LowVulns      int `json:"low_vulnerabilities"`
-
 	// Scanner efficiency metrics
 	Scalability        string `json:"scalability_assessment"`
 	ResourceEfficiency string `json:"resource_efficiency"`
@@ -320,7 +324,7 @@ type ScanResult struct {
 	FormattedDuration string `json:"formatted_duration"`
 }
 
-// Summary statistics for research analysis - removed accuracy-dependent metrics
+// Summary statistics for research analysis - removed severity metrics
 type TestSummary struct {
 	TotalProjects      int     `json:"total_projects"`
 	AverageExecTime    float64 `json:"average_execution_time"`
@@ -331,10 +335,6 @@ type TestSummary struct {
 	SuccessRate        float64 `json:"scan_success_rate"`
 	AvgDependencyVulns float64 `json:"average_dependency_vulnerabilities"`
 	AvgCodeVulns       float64 `json:"average_code_vulnerabilities"`
-	TotalCriticalVulns int     `json:"total_critical_vulnerabilities"`
-	TotalHighVulns     int     `json:"total_high_vulnerabilities"`
-	TotalMediumVulns   int     `json:"total_medium_vulnerabilities"`
-	TotalLowVulns      int     `json:"total_low_vulnerabilities"`
 }
 
 func main() {
@@ -485,12 +485,9 @@ func runScan(project struct {
 
 	// Parse scanner output with debugging
 	vulnCount := extractVulnerabilityCount(output)
-	vulnDetails := extractVulnerabilityDetails(output)
 
 	fmt.Printf("=== PARSING RESULTS FOR %s ===\n", project.Name)
 	fmt.Printf("Extracted vulnerability count: %d\n", vulnCount)
-	fmt.Printf("Vulnerability details - Critical: %d, High: %d, Medium: %d, Low: %d\n",
-		vulnDetails.Critical, vulnDetails.High, vulnDetails.Medium, vulnDetails.Low)
 
 	// Extract scanner-specific metrics
 	packagesAnalyzed, vulnerablePackages, devPackagesAnalyzed, vulnDevPackages,
@@ -545,12 +542,6 @@ func runScan(project struct {
 		Goroutines:  goroutines,
 		ScanRate:    scanRate,
 
-		// Vulnerability severity
-		CriticalVulns: vulnDetails.Critical,
-		HighVulns:     vulnDetails.High,
-		MediumVulns:   vulnDetails.Medium,
-		LowVulns:      vulnDetails.Low,
-
 		// Assessments
 		Scalability:        scalability,
 		ResourceEfficiency: resourceEfficiency,
@@ -563,13 +554,6 @@ func runScan(project struct {
 		Timestamp:         time.Now().Format(time.RFC3339),
 		FormattedDuration: formatDuration(elapsed),
 	}
-}
-
-type VulnerabilityDetails struct {
-	Critical int
-	High     int
-	Medium   int
-	Low      int
 }
 
 func extractVulnerabilityCount(output []byte) int {
@@ -611,52 +595,6 @@ func extractVulnerabilityCount(output []byte) int {
 
 	fmt.Printf("DEBUG: Total vulnerability count: %d\n", totalVulns)
 	return totalVulns
-}
-
-func extractVulnerabilityDetails(output []byte) VulnerabilityDetails {
-	outputStr := string(output)
-	details := VulnerabilityDetails{}
-
-	// Count CVEs and categorize by severity based on CVE patterns
-	cvePattern := regexp.MustCompile(`CVE-\d{4}-\d+`)
-	cveMatches := cvePattern.FindAllString(outputStr, -1)
-
-	// Count dependency vulnerabilities by package
-	packageVulnPattern := regexp.MustCompile(`Package .+ found with (\d+) vulnerabilitys`)
-	packageMatches := packageVulnPattern.FindAllStringSubmatch(outputStr, -1)
-
-	dependencyVulns := 0
-	for _, match := range packageMatches {
-		if len(match) > 1 {
-			if count, err := strconv.Atoi(match[1]); err == nil {
-				dependencyVulns += count
-			}
-		}
-	}
-
-	// For now, categorize based on CVE analysis and known patterns
-	details.High = len(cveMatches)         // Most CVEs are high severity
-	details.Critical = dependencyVulns / 4 // Estimate critical from total
-	details.Medium = dependencyVulns / 3   // Estimate medium
-	details.Low = dependencyVulns - details.Critical - details.Medium - details.High
-
-	// Count code scan issues
-	dbUrlCount := 0
-	eventHandlerCount := 0
-
-	if match := regexp.MustCompile(`Database URL Exposures \((\d+) found\)`).FindStringSubmatch(outputStr); len(match) > 1 {
-		dbUrlCount, _ = strconv.Atoi(match[1])
-	}
-
-	if match := regexp.MustCompile(`Inline Event Handlers \((\d+) found\)`).FindStringSubmatch(outputStr); len(match) > 1 {
-		eventHandlerCount, _ = strconv.Atoi(match[1])
-	}
-
-	// Database exposures are critical, event handlers are medium
-	details.Critical += dbUrlCount
-	details.Medium += eventHandlerCount
-
-	return details
 }
 
 // Extract detailed scanner metrics specific to your tool's output
@@ -810,17 +748,12 @@ func generateSummary(results []ScanResult) TestSummary {
 	var totalExecTime float64
 	var totalVulns, successCount int
 	var totalDependencyVulns, totalCodeVulns int
-	var totalCritical, totalHigh, totalMedium, totalLow int
 
 	for _, result := range results {
 		totalExecTime += result.ExecTime
 		totalVulns += result.VulnCount
 		totalDependencyVulns += result.DependencyVulns
 		totalCodeVulns += result.CodeVulns
-		totalCritical += result.CriticalVulns
-		totalHigh += result.HighVulns
-		totalMedium += result.MediumVulns
-		totalLow += result.LowVulns
 		if result.ScanSuccess {
 			successCount++
 		}
@@ -854,10 +787,6 @@ func generateSummary(results []ScanResult) TestSummary {
 		SuccessRate:        (float64(successCount) / count) * 100,
 		AvgDependencyVulns: float64(totalDependencyVulns) / count,
 		AvgCodeVulns:       float64(totalCodeVulns) / count,
-		TotalCriticalVulns: totalCritical,
-		TotalHighVulns:     totalHigh,
-		TotalMediumVulns:   totalMedium,
-		TotalLowVulns:      totalLow,
 	}
 }
 
@@ -928,10 +857,6 @@ func saveCategoryAnalysis(results []ScanResult) {
 		TotalVulns         int     `json:"total_vulnerabilities"`
 		AvgDependencyVulns float64 `json:"avg_dependency_vulns"`
 		AvgCodeVulns       float64 `json:"avg_code_vulns"`
-		TotalCritical      int     `json:"total_critical"`
-		TotalHigh          int     `json:"total_high"`
-		TotalMedium        int     `json:"total_medium"`
-		TotalLow           int     `json:"total_low"`
 	})
 
 	for _, result := range results {
@@ -941,10 +866,6 @@ func saveCategoryAnalysis(results []ScanResult) {
 		stats.AvgExecTime += result.ExecTime
 		stats.AvgDependencyVulns += float64(result.DependencyVulns)
 		stats.AvgCodeVulns += float64(result.CodeVulns)
-		stats.TotalCritical += result.CriticalVulns
-		stats.TotalHigh += result.HighVulns
-		stats.TotalMedium += result.MediumVulns
-		stats.TotalLow += result.LowVulns
 		if result.ScanSuccess {
 			stats.SuccessRate++
 		}
@@ -979,7 +900,7 @@ func writeCSVResults(file *os.File, results []ScanResult) {
 	fmt.Fprintf(file, "Dependency Vulns,Code Vulns,Database Exposures,Event Handler Issues,")
 	fmt.Fprintf(file, "Packages Analyzed,Vulnerable Packages,Dev Packages Analyzed,Vulnerable Dev Packages,")
 	fmt.Fprintf(file, "Execution Time (s),Memory Usage (MB),Goroutines,Scan Rate,")
-	fmt.Fprintf(file, "Critical,High,Medium,Low,Scalability,Resource Efficiency,")
+	fmt.Fprintf(file, "Scalability,Resource Efficiency,")
 	fmt.Fprintf(file, "Scan Success,Report Generated,Formatted Duration\n")
 
 	for _, result := range results {
@@ -991,8 +912,7 @@ func writeCSVResults(file *os.File, results []ScanResult) {
 			result.PackagesAnalyzed, result.VulnerablePackages, result.DevPackagesAnalyzed, result.VulnDevPackages)
 		fmt.Fprintf(file, "%.2f,%.2f,%d,%s,",
 			result.ExecTime, result.MemoryUsage, result.Goroutines, result.ScanRate)
-		fmt.Fprintf(file, "%d,%d,%d,%d,%s,%s,",
-			result.CriticalVulns, result.HighVulns, result.MediumVulns, result.LowVulns,
+		fmt.Fprintf(file, "%s,%s,",
 			result.Scalability, result.ResourceEfficiency)
 		fmt.Fprintf(file, "%t,%t,%s\n",
 			result.ScanSuccess, result.ReportGenerated, result.FormattedDuration)
@@ -1008,8 +928,6 @@ func printScanSummary(result ScanResult) {
 		result.CodeVulns, result.DatabaseExposures, result.EventHandlerIssues)
 	fmt.Printf("Packages: %d analyzed, %d vulnerable (+ %d dev packages, %d vulnerable)\n",
 		result.PackagesAnalyzed, result.VulnerablePackages, result.DevPackagesAnalyzed, result.VulnDevPackages)
-	fmt.Printf("Severity: %d Critical, %d High, %d Medium, %d Low\n",
-		result.CriticalVulns, result.HighVulns, result.MediumVulns, result.LowVulns)
 	fmt.Printf("Performance: %s (%.2f sec) | Memory: %.2f MB | Rate: %s\n",
 		result.FormattedDuration, result.ExecTime, result.MemoryUsage, result.ScanRate)
 	fmt.Printf("Goroutines: %d | Scalability: %s | Efficiency: %s\n",
@@ -1019,7 +937,7 @@ func printScanSummary(result ScanResult) {
 
 func printFinalSummary(summary TestSummary) {
 	fmt.Println("\n" + strings.Repeat("=", 60))
-	fmt.Println("COMPREHENSIVE EVALUATION SUMMARY - 50 REPOSITORY ANALYSIS")
+	fmt.Println("COMPREHENSIVE EVALUATION SUMMARY - REPOSITORY ANALYSIS")
 	fmt.Println(strings.Repeat("=", 60))
 	fmt.Printf("Projects Tested: %d\n", summary.TotalProjects)
 	fmt.Printf("Success Rate: %.1f%%\n", summary.SuccessRate)
@@ -1028,16 +946,6 @@ func printFinalSummary(summary TestSummary) {
 	fmt.Printf("Average Vulnerabilities per Project: %.1f\n", summary.AvgVulnsPerProject)
 	fmt.Printf("Average Dependency Vulnerabilities: %.1f\n", summary.AvgDependencyVulns)
 	fmt.Printf("Average Code Vulnerabilities: %.1f\n", summary.AvgCodeVulns)
-	fmt.Println()
-	fmt.Printf("Vulnerability Severity Distribution:\n")
-	fmt.Printf("  Critical: %d (%.1f%%)\n", summary.TotalCriticalVulns,
-		float64(summary.TotalCriticalVulns)/float64(summary.TotalVulnsFound)*100)
-	fmt.Printf("  High: %d (%.1f%%)\n", summary.TotalHighVulns,
-		float64(summary.TotalHighVulns)/float64(summary.TotalVulnsFound)*100)
-	fmt.Printf("  Medium: %d (%.1f%%)\n", summary.TotalMediumVulns,
-		float64(summary.TotalMediumVulns)/float64(summary.TotalVulnsFound)*100)
-	fmt.Printf("  Low: %d (%.1f%%)\n", summary.TotalLowVulns,
-		float64(summary.TotalLowVulns)/float64(summary.TotalVulnsFound)*100)
 	fmt.Println()
 	fmt.Printf("Scalability Rating: %s\n", summary.ScalabilityRating)
 	fmt.Printf("Performance Rating: %s\n", summary.PerformanceRating)
@@ -1060,9 +968,9 @@ func printFinalSummary(summary TestSummary) {
 	fmt.Println("3. Dependency vs code vulnerability ratios by project type")
 	fmt.Println("4. Resource efficiency across different application types")
 	fmt.Println("5. Scalability assessment for enterprise deployment")
-	fmt.Println("6. Severity distribution analysis")
-	fmt.Println("7. Success rate patterns by project complexity")
-	fmt.Println("8. Industry-specific vulnerability patterns")
+	fmt.Println("6. Success rate patterns by project complexity")
+	fmt.Println("7. Industry-specific vulnerability patterns")
+	fmt.Println("8. Scanner behavior analysis across diverse codebases")
 
 	fmt.Println("\n" + strings.Repeat("-", 40))
 	fmt.Println("STATISTICAL SIGNIFICANCE:")
