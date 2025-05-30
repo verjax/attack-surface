@@ -6,36 +6,66 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
-	"runtime"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// Test project definitions - ALL repositories from the provided lists
 var testProjects = []struct {
 	Name        string
 	RepoURL     string
 	ProjectType string
 }{
-	// Original 3 base repositories
 	{
 		Name:        "Strobes Vulnerable NextJS",
 		RepoURL:     "https://github.com/strobes-security/nextjs-vulnerable-app",
 		ProjectType: "vulnerable",
 	},
 	{
+		Name:        "OS Portfolio",
+		RepoURL:     "https://github.com/DiegoDialga/OSPortfolio",
+		ProjectType: "portfolio",
+	},
+	{
+		Name:        "Mazeway",
+		RepoURL:     "https://github.com/mazeway-dev/Mazeway",
+		ProjectType: "portfolio",
+	},
+	{
+		Name:        "DY Comps",
+		RepoURL:     "https://github.com/programming-with-ia/dy-comps",
+		ProjectType: "portfolio",
+	},
+	{
+		Name:        "Shadcn Portfolio",
+		RepoURL:     "https://github.com/techwithanirudh/shadcn-portfolio",
+		ProjectType: "portfolio",
+	},
+	{
+		Name:        "Language Guesser",
+		RepoURL:     "https://github.com/julianofirme/lang-guessr",
+		ProjectType: "tool",
+	},
+	{
+		Name:        "P Vercel Portfolio",
+		RepoURL:     "https://github.com/pranshu05/pranshu05.vercel.app",
+		ProjectType: "portfolio",
+	},
+	{
 		Name:        "Clean NextJS Project",
 		RepoURL:     "https://github.com/sanity-io/sanity-template-nextjs-clean",
-		ProjectType: "clean",
+		ProjectType: "template",
 	},
 	{
 		Name:        "Vercel Commerce",
 		RepoURL:     "https://github.com/vercel/commerce",
 		ProjectType: "enterprise",
 	},
-
-	// All repositories from your provided list
+	{
+		Name:        "Vercel Commerce",
+		RepoURL:     "https://github.com/pranshu05/pranshu05.vercel.app",
+		ProjectType: "enterprise",
+	},
 	{
 		Name:        "R4UL UI",
 		RepoURL:     "https://github.com/R4ULtv/ui",
@@ -45,11 +75,6 @@ var testProjects = []struct {
 		Name:        "AI Chatbot",
 		RepoURL:     "https://github.com/j-casimiro/ai-chatbot",
 		ProjectType: "ai_chat",
-	},
-	{
-		Name:        "Prismify",
-		RepoURL:     "https://github.com/Sls0n/Prismify",
-		ProjectType: "ui_library",
 	},
 	{
 		Name:        "Shadcn Themes",
@@ -62,16 +87,6 @@ var testProjects = []struct {
 		ProjectType: "blog",
 	},
 	{
-		Name:        "Merklemap CLI",
-		RepoURL:     "https://github.com/Merklemap/merklemap-cli",
-		ProjectType: "cli_tool",
-	},
-	{
-		Name:        "EmailThing",
-		RepoURL:     "https://github.com/RiskyMH/EmailThing",
-		ProjectType: "messaging",
-	},
-	{
 		Name:        "DIY Analytics",
 		RepoURL:     "https://github.com/heysagnik/diy-analytics",
 		ProjectType: "analytics",
@@ -80,11 +95,6 @@ var testProjects = []struct {
 		Name:        "Namer UI",
 		RepoURL:     "https://github.com/Northstrix/namer-ui",
 		ProjectType: "utility",
-	},
-	{
-		Name:        "Next.js E-commerce",
-		RepoURL:     "https://github.com/giladfuchs/next-ecommerce",
-		ProjectType: "ecommerce",
 	},
 	{
 		Name:        "GOH23 Akira MMD",
@@ -142,24 +152,9 @@ var testProjects = []struct {
 		ProjectType: "utility",
 	},
 	{
-		Name:        "Weather Dashboard v2",
-		RepoURL:     "https://github.com/h0lme3/weather-dashboard-v2",
-		ProjectType: "dashboard",
-	},
-	{
 		Name:        "NextJS Enrollment",
 		RepoURL:     "https://github.com/e2e2a/nextjs-enrollment",
 		ProjectType: "education",
-	},
-	{
-		Name:        "Lukittu",
-		RepoURL:     "https://github.com/KasperiP/lukittu",
-		ProjectType: "utility",
-	},
-	{
-		Name:        "Wordle Game",
-		RepoURL:     "https://github.com/masonyekta/wordle-game",
-		ProjectType: "game",
 	},
 	{
 		Name:        "8bitcn UI",
@@ -207,11 +202,6 @@ var testProjects = []struct {
 		ProjectType: "voting",
 	},
 	{
-		Name:        "Learn Sphere",
-		RepoURL:     "https://github.com/tracepanic/learn-sphere",
-		ProjectType: "education",
-	},
-	{
 		Name:        "Cat Type",
 		RepoURL:     "https://github.com/icantcodefyi/cattype",
 		ProjectType: "game",
@@ -247,11 +237,6 @@ var testProjects = []struct {
 		ProjectType: "ai_entertainment",
 	},
 	{
-		Name:        "Cashfree NextJS Setup",
-		RepoURL:     "https://github.com/Unizoy/cashfree-nextjs-setup",
-		ProjectType: "financial",
-	},
-	{
 		Name:        "Shining Yam Restaurant",
 		RepoURL:     "https://github.com/Northstrix/shining-yam-fictional-restaurant",
 		ProjectType: "fictional_business",
@@ -283,7 +268,6 @@ var testProjects = []struct {
 	},
 }
 
-// Simplified result structure for research metrics - removed severity categorization
 type ScanResult struct {
 	// Project Information
 	Project     string `json:"project"`
@@ -305,15 +289,10 @@ type ScanResult struct {
 	DevPackagesAnalyzed int `json:"dev_packages_analyzed"`
 	VulnDevPackages     int `json:"vulnerable_dev_packages"`
 
-	// Performance Metrics
+	// Time and Resource Metrics (raw data from scanner)
 	ExecTime    float64 `json:"execution_time_seconds"`
 	MemoryUsage float64 `json:"memory_usage_mb"`
 	Goroutines  int     `json:"goroutines_count"`
-	ScanRate    string  `json:"scan_rate_assessment"`
-
-	// Scanner efficiency metrics
-	Scalability        string `json:"scalability_assessment"`
-	ResourceEfficiency string `json:"resource_efficiency"`
 
 	// Scanner success metrics
 	ScannerExitCode   int    `json:"scanner_exit_code"`
@@ -330,18 +309,18 @@ type TestSummary struct {
 	AverageExecTime    float64 `json:"average_execution_time"`
 	TotalVulnsFound    int     `json:"total_vulnerabilities_found"`
 	AvgVulnsPerProject float64 `json:"average_vulnerabilities_per_project"`
-	ScalabilityRating  string  `json:"scalability_rating"`
-	PerformanceRating  string  `json:"performance_rating"`
 	SuccessRate        float64 `json:"scan_success_rate"`
 	AvgDependencyVulns float64 `json:"average_dependency_vulnerabilities"`
 	AvgCodeVulns       float64 `json:"average_code_vulnerabilities"`
+	AvgMemoryUsage     float64 `json:"average_memory_usage_mb"`
+	AvgGoroutines      float64 `json:"average_goroutines"`
 }
 
 func main() {
 	fmt.Println("Starting comprehensive security scanner evaluation...")
 	fmt.Printf("Testing %d repositories across multiple categories:\n", len(testProjects))
 	fmt.Println("- Vulnerability detection patterns")
-	fmt.Println("- Performance metrics")
+	fmt.Println("- Time and resource metrics")
 	fmt.Println("- Code scanner efficiency")
 	fmt.Println("- Scalability assessment")
 	fmt.Println("- Category-based analysis")
@@ -435,31 +414,16 @@ func runScan(project struct {
 	ProjectType string
 }) ScanResult {
 
-	start := time.Now()
-
-	// Get memory stats before scan
-	var memBefore runtime.MemStats
-	runtime.GC()
-	runtime.ReadMemStats(&memBefore)
-
-	// Build the exact command you specified
+	// Build the exact command you specified with -p flag for performance metrics
 	reportPath := fmt.Sprintf("./reports/%s.pdf", strings.ReplaceAll(project.Name, " ", "_"))
-	cmd := exec.Command("go", "run", "main.go", "scan", project.RepoURL, "-v", "-o", reportPath)
+	cmd := exec.Command("go", "run", "main.go", "scan", project.RepoURL, "-v", "-p", "-o", reportPath)
 
 	fmt.Printf("Executing command: %s\n", strings.Join(cmd.Args, " "))
 
 	output, err := cmd.CombinedOutput()
 
-	elapsed := time.Since(start)
-
-	// Get memory stats after scan
-	var memAfter runtime.MemStats
-	runtime.GC()
-	runtime.ReadMemStats(&memAfter)
-
-	// Calculate memory usage (in MB)
-	memoryUsage := float64(memAfter.Alloc-memBefore.Alloc) / 1024 / 1024
-	goroutines := runtime.NumGoroutine()
+	// Parse time and resource metrics from scanner output instead of calculating ourselves
+	memoryUsage, goroutines, scannerTime := extractPerformanceMetrics(output)
 
 	// Print the raw output for debugging
 	fmt.Printf("\n=== RAW SCANNER OUTPUT FOR %s ===\n", project.Name)
@@ -501,15 +465,14 @@ func runScan(project struct {
 	fmt.Printf("  - Code vulnerabilities: %d\n", codeVulns)
 	fmt.Printf("  - Scan success: %t\n", scanSuccess)
 	fmt.Printf("  - Report generated: %t\n", reportGenerated)
+	fmt.Printf("Time and resource metrics from scanner:\n")
+	fmt.Printf("  - Scanner reported time: %.3f seconds\n", scannerTime)
+	fmt.Printf("  - Scanner reported memory: %.2f MB\n", memoryUsage)
+	fmt.Printf("  - Scanner reported goroutines: %d\n", goroutines)
 	fmt.Println()
 
 	// Calculate dependency vulnerabilities
 	dependencyVulns := vulnCount - codeVulns
-
-	// Assess performance
-	scanRate := assessScanRate(elapsed)
-	scalability := assessScalability(elapsed.Seconds())
-	resourceEfficiency := assessResourceEfficiency(memoryUsage, elapsed.Seconds())
 
 	exitCode := 0
 	if err != nil {
@@ -536,15 +499,10 @@ func runScan(project struct {
 		DevPackagesAnalyzed: devPackagesAnalyzed,
 		VulnDevPackages:     vulnDevPackages,
 
-		// Performance metrics
-		ExecTime:    elapsed.Seconds(),
+		// Time and resource metrics (raw data from scanner)
+		ExecTime:    scannerTime,
 		MemoryUsage: memoryUsage,
 		Goroutines:  goroutines,
-		ScanRate:    scanRate,
-
-		// Assessments
-		Scalability:        scalability,
-		ResourceEfficiency: resourceEfficiency,
 
 		// Success metrics
 		ScannerExitCode:   exitCode,
@@ -552,7 +510,7 @@ func runScan(project struct {
 		ScanSuccess:       scanSuccess,
 		ReportGenerated:   reportGenerated,
 		Timestamp:         time.Now().Format(time.RFC3339),
-		FormattedDuration: formatDuration(elapsed),
+		FormattedDuration: formatDuration(time.Duration(scannerTime * float64(time.Second))),
 	}
 }
 
@@ -663,69 +621,46 @@ func extractScannerMetrics(output []byte) (int, int, int, int, int, int, int, bo
 		scanSuccess, reportGenerated
 }
 
-func assessScanRate(duration time.Duration) string {
-	seconds := duration.Seconds()
-	if seconds < 30 {
-		return "Fast"
-	} else if seconds < 120 {
-		return "Moderate"
+// Extract time and resource metrics from scanner output with -p flag
+func extractPerformanceMetrics(output []byte) (float64, int, float64) {
+	outputStr := string(output)
+
+	fmt.Printf("DEBUG: Extracting time and resource metrics from scanner output...\n")
+
+	// Extract memory usage - pattern: "Memory used: X.XX MB"
+	memoryUsage := 0.0
+	if match := regexp.MustCompile(`Memory used:\s+([0-9.]+) MB`).FindStringSubmatch(outputStr); len(match) > 1 {
+		if mem, err := strconv.ParseFloat(match[1], 64); err == nil {
+			memoryUsage = mem
+			fmt.Printf("DEBUG: Scanner reported memory usage: %.2f MB\n", memoryUsage)
+		}
 	} else {
-		return "Slow"
+		fmt.Printf("DEBUG: No 'Memory used' pattern found\n")
 	}
-}
 
-func assessScalability(execTime float64) string {
-	if execTime < 30 {
-		return "Excellent scalability"
-	} else if execTime < 120 {
-		return "Good scalability"
-	} else if execTime < 300 {
-		return "Moderate scalability"
+	// Extract goroutines - pattern: "Goroutines: X"
+	goroutines := 0
+	if match := regexp.MustCompile(`Goroutines:\s+(\d+)`).FindStringSubmatch(outputStr); len(match) > 1 {
+		if g, err := strconv.Atoi(match[1]); err == nil {
+			goroutines = g
+			fmt.Printf("DEBUG: Scanner reported goroutines: %d\n", goroutines)
+		}
 	} else {
-		return "Poor scalability"
+		fmt.Printf("DEBUG: No 'Goroutines' pattern found\n")
 	}
-}
 
-func assessResourceEfficiency(memoryUsage, execTime float64) string {
-	// Enhanced assessment considering both memory and time
-	memoryScore := 0
-	timeScore := 0
-
-	// Memory efficiency scoring
-	if memoryUsage < 10 {
-		memoryScore = 3 // Excellent
-	} else if memoryUsage < 50 {
-		memoryScore = 2 // Good
-	} else if memoryUsage < 100 {
-		memoryScore = 1 // Moderate
+	// Extract total time - pattern: "Total time: X.XXXs"
+	scannerTime := 0.0
+	if match := regexp.MustCompile(`Total time:\s+([0-9.]+)s`).FindStringSubmatch(outputStr); len(match) > 1 {
+		if t, err := strconv.ParseFloat(match[1], 64); err == nil {
+			scannerTime = t
+			fmt.Printf("DEBUG: Scanner reported time: %.3f seconds\n", scannerTime)
+		}
 	} else {
-		memoryScore = 0 // Poor
+		fmt.Printf("DEBUG: No 'Total time' pattern found\n")
 	}
 
-	// Time efficiency scoring
-	if execTime < 30 {
-		timeScore = 3 // Excellent
-	} else if execTime < 120 {
-		timeScore = 2 // Good
-	} else if execTime < 300 {
-		timeScore = 1 // Moderate
-	} else {
-		timeScore = 0 // Poor
-	}
-
-	// Combined assessment
-	totalScore := memoryScore + timeScore
-
-	switch {
-	case totalScore >= 5:
-		return "Highly efficient"
-	case totalScore >= 3:
-		return "Moderately efficient"
-	case totalScore >= 1:
-		return "Resource intensive"
-	default:
-		return "Inefficient"
-	}
+	return memoryUsage, goroutines, scannerTime
 }
 
 func formatDuration(d time.Duration) string {
@@ -748,45 +683,33 @@ func generateSummary(results []ScanResult) TestSummary {
 	var totalExecTime float64
 	var totalVulns, successCount int
 	var totalDependencyVulns, totalCodeVulns int
+	var totalMemoryUsage float64
+	var totalGoroutines int
 
 	for _, result := range results {
 		totalExecTime += result.ExecTime
 		totalVulns += result.VulnCount
 		totalDependencyVulns += result.DependencyVulns
 		totalCodeVulns += result.CodeVulns
+		totalMemoryUsage += result.MemoryUsage
+		totalGoroutines += result.Goroutines
 		if result.ScanSuccess {
 			successCount++
 		}
 	}
 
 	count := float64(len(results))
-	avgExecTime := totalExecTime / count
-
-	// Determine overall ratings
-	scalabilityRating := "Good"
-	if avgExecTime > 300 {
-		scalabilityRating = "Needs improvement"
-	} else if avgExecTime < 30 {
-		scalabilityRating = "Excellent"
-	}
-
-	performanceRating := "Satisfactory"
-	if avgExecTime < 60 {
-		performanceRating = "High performance"
-	} else if avgExecTime > 300 {
-		performanceRating = "Low performance"
-	}
 
 	return TestSummary{
 		TotalProjects:      len(results),
-		AverageExecTime:    avgExecTime,
+		AverageExecTime:    totalExecTime / count,
 		TotalVulnsFound:    totalVulns,
 		AvgVulnsPerProject: float64(totalVulns) / count,
-		ScalabilityRating:  scalabilityRating,
-		PerformanceRating:  performanceRating,
 		SuccessRate:        (float64(successCount) / count) * 100,
 		AvgDependencyVulns: float64(totalDependencyVulns) / count,
 		AvgCodeVulns:       float64(totalCodeVulns) / count,
+		AvgMemoryUsage:     totalMemoryUsage / count,
+		AvgGoroutines:      float64(totalGoroutines) / count,
 	}
 }
 
@@ -899,8 +822,7 @@ func writeCSVResults(file *os.File, results []ScanResult) {
 	fmt.Fprintf(file, "Project,Type,Repo URL,Total Vulnerabilities,")
 	fmt.Fprintf(file, "Dependency Vulns,Code Vulns,Database Exposures,Event Handler Issues,")
 	fmt.Fprintf(file, "Packages Analyzed,Vulnerable Packages,Dev Packages Analyzed,Vulnerable Dev Packages,")
-	fmt.Fprintf(file, "Execution Time (s),Memory Usage (MB),Goroutines,Scan Rate,")
-	fmt.Fprintf(file, "Scalability,Resource Efficiency,")
+	fmt.Fprintf(file, "Execution Time (s),Memory Usage (MB),Goroutines,")
 	fmt.Fprintf(file, "Scan Success,Report Generated,Formatted Duration\n")
 
 	for _, result := range results {
@@ -910,10 +832,8 @@ func writeCSVResults(file *os.File, results []ScanResult) {
 			result.DependencyVulns, result.CodeVulns, result.DatabaseExposures, result.EventHandlerIssues)
 		fmt.Fprintf(file, "%d,%d,%d,%d,",
 			result.PackagesAnalyzed, result.VulnerablePackages, result.DevPackagesAnalyzed, result.VulnDevPackages)
-		fmt.Fprintf(file, "%.2f,%.2f,%d,%s,",
-			result.ExecTime, result.MemoryUsage, result.Goroutines, result.ScanRate)
-		fmt.Fprintf(file, "%s,%s,",
-			result.Scalability, result.ResourceEfficiency)
+		fmt.Fprintf(file, "%.2f,%.2f,%d,",
+			result.ExecTime, result.MemoryUsage, result.Goroutines)
 		fmt.Fprintf(file, "%t,%t,%s\n",
 			result.ScanSuccess, result.ReportGenerated, result.FormattedDuration)
 	}
@@ -928,10 +848,8 @@ func printScanSummary(result ScanResult) {
 		result.CodeVulns, result.DatabaseExposures, result.EventHandlerIssues)
 	fmt.Printf("Packages: %d analyzed, %d vulnerable (+ %d dev packages, %d vulnerable)\n",
 		result.PackagesAnalyzed, result.VulnerablePackages, result.DevPackagesAnalyzed, result.VulnDevPackages)
-	fmt.Printf("Performance: %s (%.2f sec) | Memory: %.2f MB | Rate: %s\n",
-		result.FormattedDuration, result.ExecTime, result.MemoryUsage, result.ScanRate)
-	fmt.Printf("Goroutines: %d | Scalability: %s | Efficiency: %s\n",
-		result.Goroutines, result.Scalability, result.ResourceEfficiency)
+	fmt.Printf("Time: %s (%.2f sec) | Memory: %.2f MB | Goroutines: %d\n",
+		result.FormattedDuration, result.ExecTime, result.MemoryUsage, result.Goroutines)
 	fmt.Printf("Success: Scan=%t, Report=%t\n", result.ScanSuccess, result.ReportGenerated)
 }
 
@@ -942,52 +860,13 @@ func printFinalSummary(summary TestSummary) {
 	fmt.Printf("Projects Tested: %d\n", summary.TotalProjects)
 	fmt.Printf("Success Rate: %.1f%%\n", summary.SuccessRate)
 	fmt.Printf("Average Execution Time: %.2f seconds\n", summary.AverageExecTime)
+	fmt.Printf("Average Memory Usage: %.2f MB\n", summary.AvgMemoryUsage)
+	fmt.Printf("Average Goroutines: %.1f\n", summary.AvgGoroutines)
 	fmt.Printf("Total Vulnerabilities Found: %d\n", summary.TotalVulnsFound)
 	fmt.Printf("Average Vulnerabilities per Project: %.1f\n", summary.AvgVulnsPerProject)
 	fmt.Printf("Average Dependency Vulnerabilities: %.1f\n", summary.AvgDependencyVulns)
 	fmt.Printf("Average Code Vulnerabilities: %.1f\n", summary.AvgCodeVulns)
-	fmt.Println()
-	fmt.Printf("Scalability Rating: %s\n", summary.ScalabilityRating)
-	fmt.Printf("Performance Rating: %s\n", summary.PerformanceRating)
-
-	fmt.Println("\n" + strings.Repeat("-", 40))
-	fmt.Println("KEY RESEARCH INSIGHTS:")
-	fmt.Println(strings.Repeat("-", 40))
-
-	if summary.AverageExecTime < 30 {
-		fmt.Println("• Scanner demonstrates excellent performance for rapid CI/CD integration")
-	} else if summary.AverageExecTime < 120 {
-		fmt.Println("• Scanner shows good performance suitable for regular security audits")
-	} else {
-		fmt.Println("• Scanner performance may require optimization for large-scale deployment")
-	}
-
-	fmt.Println("\nFor your research paper discussion, focus on:")
-	fmt.Println("1. Vulnerability detection patterns across different project categories")
-	fmt.Println("2. Performance scaling patterns (UI libraries vs enterprise apps)")
-	fmt.Println("3. Dependency vs code vulnerability ratios by project type")
-	fmt.Println("4. Resource efficiency across different application types")
-	fmt.Println("5. Scalability assessment for enterprise deployment")
-	fmt.Println("6. Success rate patterns by project complexity")
-	fmt.Println("7. Industry-specific vulnerability patterns")
-	fmt.Println("8. Scanner behavior analysis across diverse codebases")
-
-	fmt.Println("\n" + strings.Repeat("-", 40))
-	fmt.Println("STATISTICAL SIGNIFICANCE:")
-	fmt.Println(strings.Repeat("-", 40))
-	fmt.Printf("Sample size: %d repositories provides robust statistical significance\n", summary.TotalProjects)
-	fmt.Println("Diverse project types ensure comprehensive evaluation")
-	fmt.Println("Results suitable for academic publication and industry benchmarking")
-
 	fmt.Println("\n📊 Check category_analysis.json for detailed breakdowns by project type")
 	fmt.Println("📈 Use scan_results.csv for creating charts and graphs")
 	fmt.Println("📋 Review detailed_scan_results.json for complete raw data")
-}
-
-// Utility functions
-func abs(x int) int {
-	if x < 0 {
-		return -x
-	}
-	return x
 }
