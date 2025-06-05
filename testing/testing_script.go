@@ -754,7 +754,7 @@ func saveResults(results []ScanResult, summary TestSummary) {
 	summaryEncoder.SetIndent("", "  ")
 	summaryEncoder.Encode(summary)
 
-	// Save CSV for easy analysis
+	// Save CSV for easy analysis - SIMPLIFIED VERSION
 	csvFile, err := os.Create("./scan_results.csv")
 	if err == nil {
 		defer csvFile.Close()
@@ -767,7 +767,7 @@ func saveResults(results []ScanResult, summary TestSummary) {
 	fmt.Println("\nResults saved to:")
 	fmt.Println("- detailed_scan_results.json (complete data)")
 	fmt.Println("- scan_summary.json (summary statistics)")
-	fmt.Println("- scan_results.csv (spreadsheet format)")
+	fmt.Println("- scan_results.csv (simplified spreadsheet format)")
 	fmt.Println("- category_analysis.json (analysis by project type)")
 }
 
@@ -818,24 +818,22 @@ func saveCategoryAnalysis(results []ScanResult) {
 	encoder.Encode(categoryStats)
 }
 
+// SIMPLIFIED CSV OUTPUT - Only essential fields as requested
 func writeCSVResults(file *os.File, results []ScanResult) {
-	fmt.Fprintf(file, "Project,Type,Repo URL,Total Vulnerabilities,")
-	fmt.Fprintf(file, "Dependency Vulns,Code Vulns,Database Exposures,Event Handler Issues,")
-	fmt.Fprintf(file, "Packages Analyzed,Vulnerable Packages,Dev Packages Analyzed,Vulnerable Dev Packages,")
-	fmt.Fprintf(file, "Execution Time (s),Memory Usage (MB),Goroutines,")
-	fmt.Fprintf(file, "Scan Success,Report Generated,Formatted Duration\n")
+	// Header with the requested fields including time and total vulnerabilities
+	fmt.Fprintf(file, "Project,Dependency Vulnerabilities,Code Vulnerabilities,Total Vulnerabilities,Time (seconds),Memory Used (MB),Goroutines\n")
 
+	// Data rows with the essential information
 	for _, result := range results {
-		fmt.Fprintf(file, "%s,%s,%s,%d,",
-			result.Project, result.ProjectType, result.RepoURL, result.VulnCount)
-		fmt.Fprintf(file, "%d,%d,%d,%d,",
-			result.DependencyVulns, result.CodeVulns, result.DatabaseExposures, result.EventHandlerIssues)
-		fmt.Fprintf(file, "%d,%d,%d,%d,",
-			result.PackagesAnalyzed, result.VulnerablePackages, result.DevPackagesAnalyzed, result.VulnDevPackages)
-		fmt.Fprintf(file, "%.2f,%.2f,%d,",
-			result.ExecTime, result.MemoryUsage, result.Goroutines)
-		fmt.Fprintf(file, "%t,%t,%s\n",
-			result.ScanSuccess, result.ReportGenerated, result.FormattedDuration)
+		totalVulns := result.DependencyVulns + result.CodeVulns
+		fmt.Fprintf(file, "%s,%d,%d,%d,%.3f,%.2f,%d\n",
+			result.Project,
+			result.DependencyVulns,
+			result.CodeVulns,
+			totalVulns,
+			result.ExecTime,
+			result.MemoryUsage,
+			result.Goroutines)
 	}
 }
 
