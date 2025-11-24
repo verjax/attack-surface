@@ -103,6 +103,8 @@ func (b *Scanner) Scan() error {
 
 		if count == 0 {
 			logrus.Info("Code Scan found no Vulnerabilities")
+		} else {
+			logrus.Info("Total Code Vulnerabilities found: ", count)
 		}
 	} else {
 		logrus.Infoln("Code Scan is Skipped (Disabled)")
